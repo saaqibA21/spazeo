@@ -60,76 +60,119 @@ export const AccreditationsJourney: React.FC = () => {
     };
   }, []);
 
-  // Phase 1 (0.00 -> 0.25): Ship rests centered below while container falls vertically straight down onto the ship deck
-  // Phase 2 (0.25 -> 0.50): Ship sails rightward carrying the container, then exits
-  // Phase 3 (0.48 -> 0.72): Container transfers cleanly onto the incoming cargo flight
-  // Phase 4 (0.72 -> 1.00): Flight pitches nose-up and departs off the top-right sky
+  // Phase 1 (0.00 -> 0.30): Container starts high (205%), rotates 360deg as it falls straight down vertically.
+  //                         Ship is NOT visible at p=0; it glides in from the left (0.12 -> 0.28) to catch the container.
+  // Phase 2 (0.30 -> 0.54): Ship sails rightward carrying the container, then clears out.
+  // Phase 3 (0.52 -> 0.72): Plane enters; container lifts/drops onto the plane and DISAPPEARS inside the cargo bay (0.65 -> 0.72).
+  // Phase 4 (0.72 -> 1.00): Plane takes off and exits cleanly across the sky.
 
-  const shipSail = easeInOutCubic((p - 0.26) / 0.24);
-  const shipExitFade = 1 - clamp01((p - 0.47) / 0.09);
-  const shipStageX = lerp(0, 44, shipSail);
-  const shipOpacity = shipExitFade;
+  const shipEnter = easeOutCubic((p - 0.12) / 0.16);
+  const shipSail = easeInOutCubic((p - 0.31) / 0.23);
+  const shipExitFade = 1 - clamp01((p - 0.5) / 0.09);
+  const shipStageX = lerp(-60, 0, shipEnter) + lerp(0, 44, shipSail);
+  const shipOpacity = clamp01((p - 0.12) / 0.1) * shipExitFade;
 
-  const planeEnter = easeOutCubic((p - 0.47) / 0.16);
-  const planeTakeoff = easeInQuad((p - 0.72) / 0.28);
-  const planeOpacity = clamp01((p - 0.47) / 0.08) * (1 - clamp01((p - 0.94) / 0.06));
-  const planeStageX = lerp(-85, 0, planeEnter) + lerp(0, 125, planeTakeoff);
-  const planeStageY = lerp(0, 88, planeTakeoff);
-  const planeRotate = lerp(0, -8.5, clamp01((p - 0.72) / 0.16));
+  const planeEnter = easeOutCubic((p - 0.5) / 0.16);
+  const planeTakeoff = easeInQuad((p - 0.74) / 0.26);
+  const planeOpacity = clamp01((p - 0.5) / 0.08) * (1 - clamp01((p - 0.94) / 0.06));
+  const planeStageX = lerp(-85, 0, planeEnter) + lerp(0, 130, planeTakeoff);
+  const planeStageY = lerp(0, 95, planeTakeoff);
+  const planeRotate = lerp(0, -8.5, clamp01((p - 0.74) / 0.16));
 
-  // Long vertical drop from high in the sky (155%) straight down onto the ship deck (19.2%)
-  const dropT = easeInQuad((p - 0.02) / 0.25);
-  const liftToPlane = easeInOutCubic((p - 0.48) / 0.1);
-  const loadOnPlane = easeOutCubic((p - 0.58) / 0.14);
+  // Long vertical fall from 205% -> 19.2% onto ship deck, with full 360deg rotation during drop
+  const dropT = easeInQuad(p / 0.29);
+  const containerSpin = lerp(0, 360, easeInOutCubic(p / 0.27));
+  const liftToPlane = easeInOutCubic((p - 0.5) / 0.1);
+  const loadIntoPlane = easeOutCubic((p - 0.6) / 0.11);
 
-  let containerStageY = lerp(155, 19.2, dropT);
-  if (p >= 0.48 && p < 0.58) {
-    containerStageY = lerp(19.2, 44, liftToPlane);
-  } else if (p >= 0.58) {
-    containerStageY = lerp(44, 20.2, loadOnPlane) + planeStageY;
+  let containerStageY = lerp(205, 19.2, dropT);
+  if (p >= 0.5 && p < 0.6) {
+    containerStageY = lerp(19.2, 46, liftToPlane);
+  } else if (p >= 0.6) {
+    containerStageY = lerp(46, 20, loadIntoPlane);
   }
 
   let containerStageX = 0;
-  if (p < 0.28) {
+  if (p < 0.31) {
     containerStageX = 0;
-  } else if (p < 0.48) {
+  } else if (p < 0.5) {
     containerStageX = lerp(0, 44, shipSail);
-  } else if (p < 0.6) {
-    containerStageX = lerp(44, 0, easeInOutCubic((p - 0.48) / 0.12));
   } else {
-    containerStageX = lerp(0, 125, planeTakeoff);
+    containerStageX = lerp(44, 0, easeInOutCubic((p - 0.5) / 0.12));
   }
 
   const containerScale =
-    p < 0.55 ? 0.56 : lerp(0.56, 0.44, clamp01((p - 0.55) / 0.14));
+    p < 0.58 ? 0.56 : lerp(0.56, 0.36, clamp01((p - 0.58) / 0.12));
 
-  const containerOpacity = 1 - clamp01((p - 0.91) / 0.08);
+  // Container disappears smoothly as it enters the flight (0.64 -> 0.71)
+  const containerOpacity = 1 - clamp01((p - 0.64) / 0.07);
 
-  // Member bodies overlay cleanly as container lands -> ship sails -> flight loads -> flight departs
-  const cardThresholds = [0.24, 0.43, 0.62, 0.78];
+  // 4 Member Bodies appear around the container, ship, and flight as the scroll unfolds:
+  // [0] Spices Board (top-left, during container drop)
+  // [1] IOPEPC       (bottom-left, as ship arrives & sails)
+  // [2] FIEO         (top-right, as container transfers to flight)
+  // [3] Coir Board   (bottom-right, as flight takes off)
+  const cardThresholds = [0.14, 0.34, 0.54, 0.74];
+
+  const renderCard = (idx: number, extraClass = '') => {
+    const body = REGISTERED_BODIES[idx];
+    const visible = p >= cardThresholds[idx];
+    return (
+      <div
+        key={body.name}
+        className={`bg-ivory/95 backdrop-blur-md border border-ink/15 rounded-sm p-2.5 sm:p-4 lg:p-5 flex flex-col items-center text-center justify-between gap-1.5 sm:gap-2.5 shadow-xl transition-all duration-500 ease-out ${extraClass}`}
+        style={{
+          opacity: visible ? 1 : 0,
+          transform: visible
+            ? 'translate3d(0, 0, 0) scale(1)'
+            : 'translate3d(0, 18px, 0) scale(0.95)',
+        }}
+      >
+        <div className="h-9 sm:h-12 lg:h-14 flex items-center justify-center">
+          <img
+            src={body.logo}
+            alt={body.name}
+            className="max-h-9 sm:max-h-12 lg:max-h-14 w-auto object-contain"
+          />
+        </div>
+        <div>
+          <p className="text-[11px] sm:text-sm font-semibold text-ink leading-tight">
+            {body.name}
+          </p>
+          <p className="text-[10px] sm:text-xs text-slateink mt-0.5 leading-snug line-clamp-2">
+            {body.subtitle}
+          </p>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section
       ref={sectionRef}
-      className="relative h-[290vh] bg-linen border-y border-ink/10"
+      className="relative h-[310vh] bg-linen border-y border-ink/10"
       aria-label="Registered Member Bodies and Global Logistics"
     >
-      <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-end">
-        {/* Top subtle subtitle */}
-        <div className="absolute top-5 sm:top-8 inset-x-0 z-30 pointer-events-none">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8">
-            <p className="text-xs sm:text-sm font-medium text-slateink max-w-md">
-              Recognised across India's statutory export promotion councils and commodity boards.
-            </p>
+      <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-between">
+        {/* Top Row: Two Member Body cards framing the upper sky lane (top-left & top-right) */}
+        <div className="relative z-40 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-3 sm:pt-6">
+          <div className="grid grid-cols-2 lg:flex lg:items-start lg:justify-between gap-2.5 sm:gap-6">
+            <div className="lg:w-[250px]">{renderCard(0)}</div>
+            <div className="hidden lg:block text-center max-w-xs pt-2">
+              <p className="text-xs sm:text-sm font-medium text-slateink">
+                Recognised across India's statutory export promotion councils and commodity boards.
+              </p>
+            </div>
+            <div className="lg:w-[250px]">{renderCard(2)}</div>
           </div>
         </div>
 
-        {/* Sky + Carrier Stage resting cleanly above the dark plinth */}
+        {/* Center Diorama Stage: Falling Rotating Container -> Appearing Ship -> Disappearing into Flight */}
         <div className="relative w-full flex-1 flex flex-col justify-end items-center">
-          <div className="relative w-full max-w-[840px] aspect-[850/300] mx-auto">
-            {/* Cargo Ship */}
+          <div className="relative w-full max-w-[820px] aspect-[850/280] mx-auto">
+            {/* Cargo Ship (hidden at start, glides in to catch container) */}
             <div
-              className="absolute bottom-0 w-[82%] pointer-events-none z-10"
+              className="absolute bottom-0 w-[80%] pointer-events-none z-10"
               style={{
                 left: `${50 + shipStageX}%`,
                 opacity: shipOpacity,
@@ -145,7 +188,7 @@ export const AccreditationsJourney: React.FC = () => {
 
             {/* Cargo Flight */}
             <div
-              className="absolute w-[80%] pointer-events-none z-10"
+              className="absolute w-[78%] pointer-events-none z-10"
               style={{
                 left: `${50 + planeStageX}%`,
                 bottom: `${planeStageY}%`,
@@ -161,17 +204,15 @@ export const AccreditationsJourney: React.FC = () => {
               />
             </div>
 
-            {/* Vertically Falling Titled Container */}
+            {/* Rotating & Falling Titled Container (disappears into plane) */}
             <div
               className="absolute w-[54%] aspect-[652/174] pointer-events-none z-30"
               style={{
                 left: `${50 + containerStageX}%`,
                 bottom: `${containerStageY}%`,
                 opacity: containerOpacity,
-                transform: `translate3d(-50%, 0, 0) scale(${containerScale}) rotate(${
-                  p >= 0.72 ? planeRotate : 0
-                }deg)`,
-                transformOrigin: 'center bottom',
+                transform: `translate3d(-50%, 0, 0) scale(${containerScale}) rotate(${containerSpin}deg)`,
+                transformOrigin: 'center center',
               }}
             >
               <div className="relative w-full h-full shadow-xl">
@@ -196,43 +237,14 @@ export const AccreditationsJourney: React.FC = () => {
           </div>
         </div>
 
-        {/* Dark Sea / Tarmac Plinth anchoring the horizon */}
-        <div className="w-full h-[210px] sm:h-[200px] lg:h-[210px] bg-[#221E1F] shrink-0 relative z-20" />
-
-        {/* Member Bodies Overlay Grid */}
-        <div className="absolute inset-x-0 bottom-4 sm:bottom-8 z-40 pointer-events-auto">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-            {REGISTERED_BODIES.map((body, idx) => {
-              const visible = p >= cardThresholds[idx];
-              return (
-                <div
-                  key={body.name}
-                  className="bg-ivory/95 backdrop-blur-md border border-ivory/20 rounded-sm p-3 sm:p-5 flex flex-col items-center text-center justify-between gap-2 sm:gap-3 shadow-2xl transition-all duration-500 ease-out"
-                  style={{
-                    opacity: visible ? 1 : 0,
-                    transform: visible
-                      ? 'translate3d(0, 0, 0) scale(1)'
-                      : 'translate3d(0, 26px, 0) scale(0.95)',
-                  }}
-                >
-                  <div className="h-11 sm:h-16 flex items-center justify-center">
-                    <img
-                      src={body.logo}
-                      alt={body.name}
-                      className="max-h-11 sm:max-h-16 w-auto object-contain"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs sm:text-sm font-semibold text-ink leading-tight">
-                      {body.name}
-                    </p>
-                    <p className="text-[10px] sm:text-xs text-slateink mt-0.5 leading-snug line-clamp-2">
-                      {body.subtitle}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Bottom Dark Plinth with Bottom-Left & Bottom-Right Member Body Cards */}
+        <div className="relative z-40 bg-[#221E1F] shrink-0 py-3.5 sm:py-5">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 lg:flex lg:items-center lg:justify-between gap-2.5 sm:gap-6">
+            <div className="lg:w-[270px]">{renderCard(1)}</div>
+            <div className="hidden lg:block text-center text-xs text-ivory/55 tracking-wide max-w-sm">
+              Statutory Export Accreditation Pipeline
+            </div>
+            <div className="lg:w-[270px]">{renderCard(3)}</div>
           </div>
         </div>
       </div>
