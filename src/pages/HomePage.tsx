@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Phone } from 'lucide-react';
 import { ScrollVideoHero } from '../components/ScrollVideoHero';
+import { AccreditationsJourney } from '../components/AccreditationsJourney';
 import { ProductModal } from '../components/ProductModal';
 import { CountUpValue, Reveal } from '../components/Reveal';
 import {
@@ -11,7 +12,6 @@ import {
   KEY_METRICS,
   PRODUCTS,
   ProductItem,
-  REGISTERED_BODIES,
   SITE_INFO,
 } from '../data/spazeoData';
 
@@ -138,38 +138,8 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Registered Memberships */}
-      <section className="bg-linen border-y border-ink/10 py-14 sm:py-16">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink">
-              Registered Member Bodies &amp; Accreditations
-            </h2>
-            <p className="text-sm text-slateink max-w-md">
-              Recognised across India's statutory export promotion councils and commodity boards.
-            </p>
-          </Reveal>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
-            {REGISTERED_BODIES.map((body, idx) => (
-              <Reveal key={body.name} variant="scale" delay={idx * 90}>
-                <div className="h-full bg-ivory border border-ink/10 rounded-sm p-4 sm:p-6 flex flex-col items-center text-center justify-between gap-3 sm:gap-4 hover:border-crimson/40 transition-colors">
-                  <div className="h-14 sm:h-20 flex items-center justify-center">
-                    <img
-                      src={body.logo}
-                      alt={body.name}
-                      className="max-h-14 sm:max-h-20 w-auto object-contain"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs sm:text-sm font-semibold text-ink">{body.name}</p>
-                    <p className="text-[11px] sm:text-xs text-slateink mt-0.5 leading-snug">{body.subtitle}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 4. Registered Memberships — Container -> Ship -> Flight Journey */}
+      <AccreditationsJourney />
 
       {/* 5. Three Guiding Pillars */}
       <section className="bg-ivory py-20 lg:py-28">
