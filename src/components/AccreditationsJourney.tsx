@@ -60,16 +60,15 @@ export const AccreditationsJourney: React.FC = () => {
     };
   }, []);
 
-  // Phase 1 (0.00 -> 0.24): Container flips in 3D and drops a short distance onto the waiting ship
-  // Phase 2 (0.24 -> 0.50): Ship glides across carrying the container, then clears out
-  // Phase 3 (0.48 -> 0.72): Container lifts and lands on the incoming cargo flight
-  // Phase 4 (0.72 -> 1.00): Flight pitches nose-up and exits across the sky
+  // Phase 1 (0.00 -> 0.25): Ship rests centered below while container falls vertically straight down onto the ship deck
+  // Phase 2 (0.25 -> 0.50): Ship sails rightward carrying the container, then exits
+  // Phase 3 (0.48 -> 0.72): Container transfers cleanly onto the incoming cargo flight
+  // Phase 4 (0.72 -> 1.00): Flight pitches nose-up and departs off the top-right sky
 
-  const shipEnter = easeOutCubic(p / 0.16);
-  const shipSail = easeInOutCubic((p - 0.25) / 0.25);
+  const shipSail = easeInOutCubic((p - 0.26) / 0.24);
   const shipExitFade = 1 - clamp01((p - 0.47) / 0.09);
-  const shipStageX = lerp(-10, 0, shipEnter) + lerp(0, 44, shipSail);
-  const shipOpacity = clamp01(p * 10 + 0.65) * shipExitFade;
+  const shipStageX = lerp(0, 44, shipSail);
+  const shipOpacity = shipExitFade;
 
   const planeEnter = easeOutCubic((p - 0.47) / 0.16);
   const planeTakeoff = easeInQuad((p - 0.72) / 0.28);
@@ -78,21 +77,22 @@ export const AccreditationsJourney: React.FC = () => {
   const planeStageY = lerp(0, 88, planeTakeoff);
   const planeRotate = lerp(0, -8.5, clamp01((p - 0.72) / 0.16));
 
-  // Short drop + full 360deg 3D flip onto the ship deck (19.2% from stage bottom)
-  const dropT = easeOutCubic((p - 0.03) / 0.2);
-  const flipDeg = lerp(0, 360, easeInOutCubic((p - 0.02) / 0.19));
+  // Pure vertical drop from top (62%) straight down onto the ship deck (19.2%)
+  const dropT = easeInQuad((p - 0.02) / 0.22);
   const liftToPlane = easeInOutCubic((p - 0.47) / 0.1);
   const loadOnPlane = easeOutCubic((p - 0.57) / 0.14);
 
-  let containerStageY = lerp(38, 19.2, dropT);
+  let containerStageY = lerp(62, 19.2, dropT);
   if (p >= 0.47 && p < 0.57) {
-    containerStageY = lerp(19.2, 42, liftToPlane);
+    containerStageY = lerp(19.2, 44, liftToPlane);
   } else if (p >= 0.57) {
-    containerStageY = lerp(42, 20.2, loadOnPlane) + planeStageY;
+    containerStageY = lerp(44, 20.2, loadOnPlane) + planeStageY;
   }
 
   let containerStageX = 0;
-  if (p < 0.47) {
+  if (p < 0.25) {
+    containerStageX = 0;
+  } else if (p < 0.47) {
     containerStageX = lerp(0, 44, shipSail);
   } else if (p < 0.59) {
     containerStageX = lerp(44, 0, easeInOutCubic((p - 0.47) / 0.12));
@@ -101,16 +101,12 @@ export const AccreditationsJourney: React.FC = () => {
   }
 
   const containerScale =
-    p < 0.22
-      ? lerp(0.86, 0.56, clamp01((p - 0.03) / 0.19))
-      : p < 0.55
-      ? 0.56
-      : lerp(0.56, 0.44, clamp01((p - 0.55) / 0.14));
+    p < 0.55 ? 0.56 : lerp(0.56, 0.44, clamp01((p - 0.55) / 0.14));
 
   const containerOpacity = 1 - clamp01((p - 0.91) / 0.08);
 
-  // Member body cards overlay the lower diorama zone as the container flips, lands, sails, and flies
-  const cardThresholds = [0.16, 0.38, 0.58, 0.75];
+  // Member bodies overlay cleanly as container lands -> ship sails -> flight loads -> flight departs
+  const cardThresholds = [0.2, 0.4, 0.6, 0.76];
 
   return (
     <section
@@ -121,7 +117,7 @@ export const AccreditationsJourney: React.FC = () => {
       <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-end">
         {/* Top subtle subtitle */}
         <div className="absolute top-5 sm:top-8 inset-x-0 z-30 pointer-events-none">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <p className="text-xs sm:text-sm font-medium text-slateink max-w-md">
               Recognised across India's statutory export promotion councils and commodity boards.
             </p>
@@ -165,17 +161,17 @@ export const AccreditationsJourney: React.FC = () => {
               />
             </div>
 
-            {/* 3D Flipping & Falling Titled Container */}
+            {/* Vertically Falling Titled Container */}
             <div
               className="absolute w-[54%] aspect-[652/174] pointer-events-none z-30"
               style={{
                 left: `${50 + containerStageX}%`,
                 bottom: `${containerStageY}%`,
                 opacity: containerOpacity,
-                transform: `translate3d(-50%, 0, 0) perspective(900px) rotateX(${flipDeg}deg) scale(${containerScale}) rotateZ(${
+                transform: `translate3d(-50%, 0, 0) scale(${containerScale}) rotate(${
                   p >= 0.72 ? planeRotate : 0
                 }deg)`,
-                transformOrigin: 'center center',
+                transformOrigin: 'center bottom',
               }}
             >
               <div className="relative w-full h-full shadow-xl">
@@ -203,7 +199,7 @@ export const AccreditationsJourney: React.FC = () => {
         {/* Dark Sea / Tarmac Plinth anchoring the horizon */}
         <div className="w-full h-[210px] sm:h-[200px] lg:h-[210px] bg-[#221E1F] shrink-0 relative z-20" />
 
-        {/* Member Bodies Overlay Grid: overlays cleanly across the lower diorama / plinth */}
+        {/* Member Bodies Overlay Grid */}
         <div className="absolute inset-x-0 bottom-4 sm:bottom-8 z-40 pointer-events-auto">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
             {REGISTERED_BODIES.map((body, idx) => {
