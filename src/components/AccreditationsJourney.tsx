@@ -77,25 +77,25 @@ export const AccreditationsJourney: React.FC = () => {
   const planeStageY = lerp(0, 88, planeTakeoff);
   const planeRotate = lerp(0, -8.5, clamp01((p - 0.72) / 0.16));
 
-  // Pure vertical drop from top (62%) straight down onto the ship deck (19.2%)
-  const dropT = easeInQuad((p - 0.02) / 0.22);
-  const liftToPlane = easeInOutCubic((p - 0.47) / 0.1);
-  const loadOnPlane = easeOutCubic((p - 0.57) / 0.14);
+  // Long vertical drop from high in the sky (155%) straight down onto the ship deck (19.2%)
+  const dropT = easeInQuad((p - 0.02) / 0.25);
+  const liftToPlane = easeInOutCubic((p - 0.48) / 0.1);
+  const loadOnPlane = easeOutCubic((p - 0.58) / 0.14);
 
-  let containerStageY = lerp(62, 19.2, dropT);
-  if (p >= 0.47 && p < 0.57) {
+  let containerStageY = lerp(155, 19.2, dropT);
+  if (p >= 0.48 && p < 0.58) {
     containerStageY = lerp(19.2, 44, liftToPlane);
-  } else if (p >= 0.57) {
+  } else if (p >= 0.58) {
     containerStageY = lerp(44, 20.2, loadOnPlane) + planeStageY;
   }
 
   let containerStageX = 0;
-  if (p < 0.25) {
+  if (p < 0.28) {
     containerStageX = 0;
-  } else if (p < 0.47) {
+  } else if (p < 0.48) {
     containerStageX = lerp(0, 44, shipSail);
-  } else if (p < 0.59) {
-    containerStageX = lerp(44, 0, easeInOutCubic((p - 0.47) / 0.12));
+  } else if (p < 0.6) {
+    containerStageX = lerp(44, 0, easeInOutCubic((p - 0.48) / 0.12));
   } else {
     containerStageX = lerp(0, 125, planeTakeoff);
   }
@@ -106,12 +106,12 @@ export const AccreditationsJourney: React.FC = () => {
   const containerOpacity = 1 - clamp01((p - 0.91) / 0.08);
 
   // Member bodies overlay cleanly as container lands -> ship sails -> flight loads -> flight departs
-  const cardThresholds = [0.2, 0.4, 0.6, 0.76];
+  const cardThresholds = [0.24, 0.43, 0.62, 0.78];
 
   return (
     <section
       ref={sectionRef}
-      className="relative h-[270vh] bg-linen border-y border-ink/10"
+      className="relative h-[290vh] bg-linen border-y border-ink/10"
       aria-label="Registered Member Bodies and Global Logistics"
     >
       <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-end">
@@ -125,7 +125,7 @@ export const AccreditationsJourney: React.FC = () => {
         </div>
 
         {/* Sky + Carrier Stage resting cleanly above the dark plinth */}
-        <div className="relative w-full flex-1 flex flex-col justify-end items-center overflow-hidden">
+        <div className="relative w-full flex-1 flex flex-col justify-end items-center">
           <div className="relative w-full max-w-[840px] aspect-[850/300] mx-auto">
             {/* Cargo Ship */}
             <div
