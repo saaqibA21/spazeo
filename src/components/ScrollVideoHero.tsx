@@ -4,23 +4,58 @@ import { ArrowRight } from 'lucide-react';
 
 const TOTAL_FRAMES = 240;
 const AUTOPLAY_FPS = 24;
-const SRC_W = 1280;
-const CROP_Y = 70;
-const CROP_H = 580;
 
-function frameUrl(index: number): string {
+interface VideoProfile {
+  folder: string;
+  srcW: number;
+  cropY: number;
+  cropH: number;
+}
+
+const DESKTOP_PROFILE: VideoProfile = {
+  folder: '/scroll-frames',
+  srcW: 1280,
+  cropY: 70,
+  cropH: 580,
+};
+
+const MOBILE_PROFILE: VideoProfile = {
+  folder: '/scroll-frames-mobile',
+  srcW: 720,
+  cropY: 0,
+  cropH: 1280,
+};
+
+function frameUrl(profile: VideoProfile, index: number): string {
   const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, index));
-  return `/scroll-frames/frame_${String(clamped).padStart(3, '0')}.webp`;
+  return `${profile.folder}/frame_${String(clamped).padStart(3, '0')}.webp`;
 }
 
 export const ScrollVideoHero: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  const profile = isMobile ? MOBILE_PROFILE : DESKTOP_PROFILE;
+  const profileRef = useRef<VideoProfile>(profile);
+  profileRef.current = profile;
+
   const framesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
   const targetProgressRef = useRef(0);
   const smoothFrameRef = useRef(0);
   const lastDrawnFrameRef = useRef(-1);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Track mobile (<768px) vs desktop (>=768px) breakpoint
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const drawFrame = (rawIndex: number) => {
     const canvas = canvasRef.current;
@@ -28,6 +63,7 @@ export const ScrollVideoHero: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const activeProfile = profileRef.current;
     const frames = framesRef.current;
     let img = frames[rawIndex];
 
@@ -51,17 +87,31 @@ export const ScrollVideoHero: React.FC = () => {
     const ch = canvas.height;
     if (cw === 0 || ch === 0) return;
 
-    const scale = Math.max(cw / SRC_W, ch / CROP_H);
-    const drawW = SRC_W * scale;
-    const drawH = CROP_H * scale;
+    const scale = Math.max(cw / activeProfile.srcW, ch / activeProfile.cropH);
+    const drawW = activeProfile.srcW * scale;
+    const drawH = activeProfile.cropH * scale;
     const dx = (cw - drawW) / 2;
     const dy = (ch - drawH) / 2;
 
-    ctx.drawImage(img, 0, CROP_Y, SRC_W, CROP_H, dx, dy, drawW, drawH);
+    ctx.drawImage(
+      img,
+      0,
+      activeProfile.cropY,
+      activeProfile.srcW,
+      activeProfile.cropH,
+      dx,
+      dy,
+      drawW,
+      drawH
+    );
   };
 
+  // Preload active video profile frames (re-runs cleanly if switching mobile <-> desktop)
   useEffect(() => {
     let cancelled = false;
+    const activeProfile = isMobile ? MOBILE_PROFILE : DESKTOP_PROFILE;
+    framesRef.current = new Array(TOTAL_FRAMES).fill(null);
+    lastDrawnFrameRef.current = -1;
 
     const loadSingle = (idx: number): Promise<void> =>
       new Promise((resolve) => {
@@ -69,7 +119,7 @@ export const ScrollVideoHero: React.FC = () => {
         if (framesRef.current[idx]) return resolve();
         const img = new Image();
         img.decoding = 'async';
-        img.src = frameUrl(idx);
+        img.src = frameUrl(activeProfile, idx);
         img.onload = () => {
           if (!cancelled) {
             framesRef.current[idx] = img;
@@ -101,7 +151,7 @@ export const ScrollVideoHero: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -140,11 +190,9 @@ export const ScrollVideoHero: React.FC = () => {
       const target = targetProgressRef.current;
 
       if (target < 0.015) {
-        // Autoplay smoothly at 24fps while resting at the top
         smoothFrameRef.current =
           (smoothFrameRef.current + (dt / 1000) * AUTOPLAY_FPS) % TOTAL_FRAMES;
       } else {
-        // Smoothly lerp from current frame toward scroll-mapped target frame
         const normalizedScroll = (target - 0.015) / 0.985;
         const targetFrame = normalizedScroll * (TOTAL_FRAMES - 1);
         const diff = targetFrame - smoothFrameRef.current;
@@ -175,7 +223,6 @@ export const ScrollVideoHero: React.FC = () => {
     };
   }, []);
 
-  // Act 1 stays clean over the opening video; Acts 2 & 3 fade in during peeling & sealed packaging scroll stages
   const actTwoOpacity =
     scrollProgress < 0.28
       ? 0
