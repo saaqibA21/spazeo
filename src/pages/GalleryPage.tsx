@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, RotateCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GALLERY_ITEMS } from '../data/spazeoData';
 import { Reveal } from '../components/Reveal';
 
@@ -13,7 +13,6 @@ function normalizeDeg(deg: number): number {
 
 export const GalleryPage: React.FC = () => {
   const [centerIdx, setCenterIdx] = useState(0);
-  const [isAutoSpin, setIsAutoSpin] = useState(true);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -21,7 +20,9 @@ export const GalleryPage: React.FC = () => {
 
   const orbitDegRef = useRef(0);
   const targetDegRef = useRef<number | null>(null);
-  const autoSpinRef = useRef(true);
+  const resumeAtRef = useRef<number>(0);
+  const lightboxOpenRef = useRef(false);
+  const hoveredRef = useRef(false);
   const centerIdxRef = useRef(0);
   const stageWidthRef = useRef(1100);
 
@@ -33,8 +34,8 @@ export const GalleryPage: React.FC = () => {
   });
 
   useEffect(() => {
-    autoSpinRef.current = isAutoSpin;
-  }, [isAutoSpin]);
+    lightboxOpenRef.current = lightboxIdx !== null;
+  }, [lightboxIdx]);
 
   useEffect(() => {
     const updateWidth = () => {
@@ -63,7 +64,7 @@ export const GalleryPage: React.FC = () => {
         if (!el) continue;
 
         const rad = (relDeg * Math.PI) / 180;
-        const depth = Math.cos(rad); // +1 front, -1 back
+        const depth = Math.cos(rad);
         const x = Math.sin(rad) * radiusX;
         const y = (1 - depth) * (isCompact ? -8 : -16);
         const scale = 0.54 + 0.46 * ((depth + 1) / 2);
@@ -101,21 +102,19 @@ export const GalleryPage: React.FC = () => {
       const dt = Math.min(80, Math.max(0, now - lastTime));
       lastTime = now;
 
-      if (!dragRef.current.active) {
-        if (autoSpinRef.current) {
-          orbitDegRef.current = (orbitDegRef.current - (dt / 1000) * SPIN_DEG_PER_SEC) % 360;
-          applyCarousel(orbitDegRef.current);
-        } else if (targetDegRef.current !== null) {
-          const diff = normalizeDeg(targetDegRef.current - orbitDegRef.current);
-          if (Math.abs(diff) < 0.2) {
-            orbitDegRef.current = targetDegRef.current;
-            targetDegRef.current = null;
-          } else {
-            orbitDegRef.current += diff * 0.14;
-          }
-          applyCarousel(orbitDegRef.current);
+      if (dragRef.current.active) {
+        applyCarousel(orbitDegRef.current);
+      } else if (targetDegRef.current !== null) {
+        const diff = normalizeDeg(targetDegRef.current - orbitDegRef.current);
+        if (Math.abs(diff) < 0.2) {
+          orbitDegRef.current = targetDegRef.current;
+          targetDegRef.current = null;
+        } else {
+          orbitDegRef.current += diff * 0.14;
         }
-      } else {
+        applyCarousel(orbitDegRef.current);
+      } else if (!lightboxOpenRef.current && !hoveredRef.current && now >= resumeAtRef.current) {
+        orbitDegRef.current = (orbitDegRef.current - (dt / 1000) * SPIN_DEG_PER_SEC) % 360;
         applyCarousel(orbitDegRef.current);
       }
 
@@ -130,18 +129,15 @@ export const GalleryPage: React.FC = () => {
   }, []);
 
   const focusIndex = (idx: number) => {
-    setIsAutoSpin(false);
-    autoSpinRef.current = false;
     const desired = -idx * STEP_DEG;
     const diff = normalizeDeg(desired - orbitDegRef.current);
     targetDegRef.current = orbitDegRef.current + diff;
+    resumeAtRef.current = performance.now() + 1800;
   };
 
   const handleCardClick = (idx: number) => {
     if (dragRef.current.moved) return;
     if (idx === centerIdx) {
-      setIsAutoSpin(false);
-      autoSpinRef.current = false;
       setLightboxIdx(idx);
     } else {
       focusIndex(idx);
@@ -149,7 +145,6 @@ export const GalleryPage: React.FC = () => {
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Ignore drag initiation on control buttons
     if ((e.target as HTMLElement).closest('[data-carousel-control]')) return;
     dragRef.current = {
       active: true,
@@ -158,8 +153,6 @@ export const GalleryPage: React.FC = () => {
       moved: false,
     };
     targetDegRef.current = null;
-    setIsAutoSpin(false);
-    autoSpinRef.current = false;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -173,11 +166,11 @@ export const GalleryPage: React.FC = () => {
     if (!dragRef.current.active) return;
     dragRef.current.active = false;
     if (dragRef.current.moved) {
-      // Snap cleanly to the nearest front card after drag
       const nearest = centerIdxRef.current;
       const desired = -nearest * STEP_DEG;
       const diff = normalizeDeg(desired - orbitDegRef.current);
       targetDegRef.current = orbitDegRef.current + diff;
+      resumeAtRef.current = performance.now() + 1500;
       setTimeout(() => {
         dragRef.current.moved = false;
       }, 60);
@@ -213,7 +206,7 @@ export const GalleryPage: React.FC = () => {
           </Reveal>
           <Reveal delay={100}>
             <p className="text-sm sm:text-base text-ivory/70 max-w-md leading-relaxed">
-              Drag to rotate or select any frame to pause and inspect our export operations up close.
+              Hover or select any frame to inspect our agricultural sourcing, grading, and export operations up close.
             </p>
           </Reveal>
         </div>
@@ -226,9 +219,12 @@ export const GalleryPage: React.FC = () => {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onPointerLeave={handlePointerUp}
+        onPointerLeave={() => {
+          hoveredRef.current = false;
+          handlePointerUp();
+        }}
       >
-        {/* Subtle Architectural Radial Glow & Floor Perspective Ring */}
+        {/* Subtle Architectural Radial Glow & Floor Perspective Grid */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -253,7 +249,6 @@ export const GalleryPage: React.FC = () => {
           ref={stageRef}
           className="relative max-w-7xl mx-auto h-[340px] sm:h-[430px] lg:h-[470px]"
         >
-          {/* Elliptical floor orbit ring */}
           <svg
             viewBox="0 0 1000 220"
             className="absolute left-1/2 bottom-2 -translate-x-1/2 w-[92%] max-w-[960px] h-auto pointer-events-none opacity-35"
@@ -280,6 +275,12 @@ export const GalleryPage: React.FC = () => {
                   cardRefs.current[idx] = el;
                 }}
                 type="button"
+                onMouseEnter={() => {
+                  hoveredRef.current = true;
+                }}
+                onMouseLeave={() => {
+                  hoveredRef.current = false;
+                }}
                 onClick={() => handleCardClick(idx)}
                 aria-label={`Inspect ${item.caption}`}
                 className={`absolute left-1/2 top-1/2 w-[210px] h-[250px] sm:w-[290px] sm:h-[330px] lg:w-[320px] lg:h-[360px] rounded-sm overflow-hidden text-left border transition-colors duration-300 shadow-2xl will-change-transform focus:outline-none ${
@@ -314,66 +315,33 @@ export const GalleryPage: React.FC = () => {
           })}
         </div>
 
-        {/* Clean Controls Bar (Prev / Counter / Next + Auto-Spin Toggle) */}
+        {/* Clean Prev / Counter / Next Controls */}
         <div
           data-carousel-control
-          className="relative z-30 mt-6 flex flex-col items-center gap-3 px-4"
+          className="relative z-30 mt-6 flex items-center justify-center gap-4 px-4"
         >
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => focusIndex((centerIdx - 1 + COUNT) % COUNT)}
-              className="w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors"
-              aria-label="Previous gallery frame"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+          <button
+            type="button"
+            onClick={() => focusIndex((centerIdx - 1 + COUNT) % COUNT)}
+            className="w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors"
+            aria-label="Previous gallery frame"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
 
-            <span className="font-sans text-sm font-semibold tabular-nums tracking-wider text-ivory min-w-[68px] text-center">
-              <span className="text-gold">{String(centerIdx + 1).padStart(2, '0')}</span>
-              <span className="text-ivory/45"> / {String(COUNT).padStart(2, '0')}</span>
-            </span>
+          <span className="font-sans text-sm font-semibold tabular-nums tracking-wider text-ivory min-w-[68px] text-center">
+            <span className="text-gold">{String(centerIdx + 1).padStart(2, '0')}</span>
+            <span className="text-ivory/45"> / {String(COUNT).padStart(2, '0')}</span>
+          </span>
 
-            <button
-              type="button"
-              onClick={() => focusIndex((centerIdx + 1) % COUNT)}
-              className="w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors"
-              aria-label="Next gallery frame"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs text-ivory/65">
-            <button
-              type="button"
-              onClick={() => {
-                if (isAutoSpin) {
-                  setIsAutoSpin(false);
-                  autoSpinRef.current = false;
-                } else {
-                  targetDegRef.current = null;
-                  setIsAutoSpin(true);
-                  autoSpinRef.current = true;
-                }
-              }}
-              className="inline-flex items-center gap-1.5 hover:text-gold transition-colors uppercase tracking-[0.14em] font-medium"
-            >
-              {isAutoSpin ? (
-                <>
-                  <Pause className="w-3.5 h-3.5 text-gold" />
-                  <span>Pause Spin</span>
-                </>
-              ) : (
-                <>
-                  <RotateCw className="w-3.5 h-3.5 text-gold" />
-                  <span>Spin Auto</span>
-                </>
-              )}
-            </button>
-            <span className="text-ivory/25">|</span>
-            <span className="tracking-wide">Drag to Rotate</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => focusIndex((centerIdx + 1) % COUNT)}
+            className="w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors"
+            aria-label="Next gallery frame"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
       </section>
 
