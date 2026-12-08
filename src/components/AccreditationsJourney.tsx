@@ -241,9 +241,6 @@ export const AccreditationsJourney: React.FC = () => {
         <div className="relative z-40 bg-[#221E1F] shrink-0 py-3.5 sm:py-5">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 lg:flex lg:items-center lg:justify-between gap-2.5 sm:gap-6">
             <div className="lg:w-[270px]">{renderCard(1)}</div>
-            <div className="hidden lg:block text-center text-xs text-ivory/55 tracking-wide max-w-sm">
-              Statutory Export Accreditation Pipeline
-            </div>
             <div className="lg:w-[270px]">{renderCard(3)}</div>
           </div>
         </div>
