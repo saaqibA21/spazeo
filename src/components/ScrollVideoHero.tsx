@@ -46,9 +46,10 @@ export const ScrollVideoHero: React.FC = () => {
   const targetProgressRef = useRef(0);
   const smoothFrameRef = useRef(0);
   const lastDrawnFrameRef = useRef(-1);
+  const inViewRef = useRef(true);
+  const rafRef = useRef<number | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  // Track mobile (<768px) vs desktop (>=768px) breakpoint
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const update = () => setIsMobile(mq.matches);
@@ -106,7 +107,6 @@ export const ScrollVideoHero: React.FC = () => {
     );
   };
 
-  // Preload active video profile frames (re-runs cleanly if switching mobile <-> desktop)
   useEffect(() => {
     let cancelled = false;
     const activeProfile = isMobile ? MOBILE_PROFILE : DESKTOP_PROFILE;
@@ -155,10 +155,11 @@ export const ScrollVideoHero: React.FC = () => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const section = sectionRef.current;
+    if (!canvas || !section) return;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -168,56 +169,88 @@ export const ScrollVideoHero: React.FC = () => {
     resize();
     window.addEventListener('resize', resize);
 
+    let lastTime = performance.now();
+
+    const startLoop = () => {
+      if (rafRef.current !== null) return;
+      lastTime = performance.now();
+
+      const tick = (now: number) => {
+        if (!inViewRef.current) {
+          rafRef.current = null;
+          return;
+        }
+
+        const dt = Math.min(100, Math.max(0, now - lastTime));
+        lastTime = now;
+        const target = targetProgressRef.current;
+        let settled = false;
+
+        if (target < 0.015) {
+          smoothFrameRef.current =
+            (smoothFrameRef.current + (dt / 1000) * AUTOPLAY_FPS) % TOTAL_FRAMES;
+        } else {
+          const normalizedScroll = (target - 0.015) / 0.985;
+          const targetFrame = normalizedScroll * (TOTAL_FRAMES - 1);
+          const diff = targetFrame - smoothFrameRef.current;
+          if (Math.abs(diff) < 0.08) {
+            smoothFrameRef.current = targetFrame;
+            settled = true;
+          } else {
+            smoothFrameRef.current += diff * 0.16;
+          }
+        }
+
+        const frameIdx = Math.max(
+          0,
+          Math.min(TOTAL_FRAMES - 1, Math.round(smoothFrameRef.current))
+        );
+
+        if (frameIdx !== lastDrawnFrameRef.current) {
+          drawFrame(frameIdx);
+          lastDrawnFrameRef.current = frameIdx;
+        }
+
+        setScrollProgress((prev) => (Math.abs(prev - target) > 0.012 ? target : prev));
+
+        // Pause RAF automatically when user is paused mid-scroll instead of burning CPU/GPU at rest
+        if (settled) {
+          rafRef.current = null;
+          return;
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      };
+
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = Boolean(entries[0]?.isIntersecting);
+        inViewRef.current = visible;
+        if (visible) startLoop();
+      },
+      { threshold: 0 }
+    );
+    observer.observe(section);
+
     const onScroll = () => {
-      const section = sectionRef.current;
-      if (!section) return;
       const rect = section.getBoundingClientRect();
+      const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+      inViewRef.current = visible;
+      if (!visible) return;
       const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
-      targetProgressRef.current = progress;
+      targetProgressRef.current = Math.max(0, Math.min(1, -rect.top / scrollable));
+      startLoop();
     };
 
     onScroll();
+    startLoop();
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(100, Math.max(0, now - lastTime));
-      lastTime = now;
-
-      const target = targetProgressRef.current;
-
-      if (target < 0.015) {
-        smoothFrameRef.current =
-          (smoothFrameRef.current + (dt / 1000) * AUTOPLAY_FPS) % TOTAL_FRAMES;
-      } else {
-        const normalizedScroll = (target - 0.015) / 0.985;
-        const targetFrame = normalizedScroll * (TOTAL_FRAMES - 1);
-        const diff = targetFrame - smoothFrameRef.current;
-        smoothFrameRef.current =
-          Math.abs(diff) < 0.08 ? targetFrame : smoothFrameRef.current + diff * 0.16;
-      }
-
-      const frameIdx = Math.max(
-        0,
-        Math.min(TOTAL_FRAMES - 1, Math.round(smoothFrameRef.current))
-      );
-
-      if (frameIdx !== lastDrawnFrameRef.current) {
-        drawFrame(frameIdx);
-        lastDrawnFrameRef.current = frameIdx;
-      }
-
-      setScrollProgress((prev) => (Math.abs(prev - target) > 0.005 ? target : prev));
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', onScroll);
     };
@@ -246,7 +279,6 @@ export const ScrollVideoHero: React.FC = () => {
           className="absolute inset-0 w-full h-full block bg-obsidian"
         />
 
-        {/* Subtle edge vignette at rest; deepens slightly on left when Act 2 or Act 3 scroll text appears */}
         <div
           className="absolute inset-0 pointer-events-none transition-opacity duration-300"
           style={{
@@ -263,10 +295,8 @@ export const ScrollVideoHero: React.FC = () => {
           }}
         />
 
-        {/* Act 2 (Peeled) & Act 3 (Sealed & Packed) scroll-synchronized overlays */}
         <div className="relative z-10 h-full w-full max-w-7xl mx-auto px-5 sm:px-8 flex flex-col justify-between pt-24 pb-8 sm:pb-14">
           <div className="relative flex-1 flex items-center max-w-2xl pb-6">
-            {/* Act 2: Direct Farm Procurement & Precision Grading */}
             <div
               className="absolute inset-x-0"
               style={{
@@ -283,7 +313,6 @@ export const ScrollVideoHero: React.FC = () => {
               </p>
             </div>
 
-            {/* Act 3: Sealed & Packed for Ten Global Trade Corridors */}
             <div
               className="absolute inset-x-0"
               style={{
@@ -310,7 +339,6 @@ export const ScrollVideoHero: React.FC = () => {
             </div>
           </div>
 
-          {/* Two primary buttons centered and aligned at the bottom */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto max-w-xs sm:max-w-none mx-auto">
             <Link
               to="/products"

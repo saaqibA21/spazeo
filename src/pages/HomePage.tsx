@@ -115,6 +115,7 @@ export const HomePage: React.FC = () => {
               <img
                 src="/images/hero/port-shipping.jpg"
                 alt="Maritime container vessel exporting agricultural cargo"
+                decoding="async"
                 className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-700"
               />
             </Reveal>
@@ -123,6 +124,7 @@ export const HomePage: React.FC = () => {
                 <img
                   src="/images/hero/farm-fields.jpg"
                   alt="Direct farm harvest sourcing"
+                  decoding="async"
                   className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-700"
                 />
               </Reveal>
@@ -130,6 +132,7 @@ export const HomePage: React.FC = () => {
                 <img
                   src="/images/hero/logistics-hub.jpg"
                   alt="Port and warehousing logistics"
+                  decoding="async"
                   className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-700"
                 />
               </Reveal>

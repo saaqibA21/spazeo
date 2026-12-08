@@ -24,103 +24,169 @@ function easeInQuad(t: number): number {
   return x * x;
 }
 
+const CARD_THRESHOLDS = [0.14, 0.34, 0.54, 0.74];
+
 export const AccreditationsJourney: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const shipRef = useRef<HTMLDivElement | null>(null);
+  const planeRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const stageSizeRef = useRef({ w: 820, h: 270 });
   const targetRef = useRef(0);
   const smoothRef = useRef(0);
-  const [p, setP] = useState(0);
+  const rafRef = useRef<number | null>(null);
+  const cardsShownRef = useRef([false, false, false, false]);
+  const [visibleCards, setVisibleCards] = useState([false, false, false, false]);
 
   useEffect(() => {
+    const updateStageSize = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      stageSizeRef.current = {
+        w: stage.clientWidth || 820,
+        h: stage.clientHeight || 270,
+      };
+    };
+
+    const applyFrame = (p: number) => {
+      const { w, h } = stageSizeRef.current;
+
+      const shipEnter = easeOutCubic((p - 0.12) / 0.16);
+      const shipSail = easeInOutCubic((p - 0.31) / 0.23);
+      const shipExitFade = 1 - clamp01((p - 0.5) / 0.09);
+      const shipStageX = lerp(-60, 0, shipEnter) + lerp(0, 44, shipSail);
+      const shipOpacity = clamp01((p - 0.12) / 0.1) * shipExitFade;
+
+      const planeEnter = easeOutCubic((p - 0.5) / 0.16);
+      const planeTakeoff = easeInQuad((p - 0.74) / 0.26);
+      const planeOpacity = clamp01((p - 0.5) / 0.08) * (1 - clamp01((p - 0.94) / 0.06));
+      const planeStageX = lerp(-85, 0, planeEnter) + lerp(0, 130, planeTakeoff);
+      const planeStageY = lerp(0, 95, planeTakeoff);
+      const planeRotate = lerp(0, -8.5, clamp01((p - 0.74) / 0.16));
+
+      const dropT = easeInQuad(p / 0.29);
+      const containerSpin = lerp(0, 360, easeInOutCubic(p / 0.27));
+      const liftToPlane = easeInOutCubic((p - 0.5) / 0.1);
+      const loadIntoPlane = easeOutCubic((p - 0.6) / 0.11);
+
+      let containerStageY = lerp(205, 19.2, dropT);
+      if (p >= 0.5 && p < 0.6) {
+        containerStageY = lerp(19.2, 46, liftToPlane);
+      } else if (p >= 0.6) {
+        containerStageY = lerp(46, 20, loadIntoPlane);
+      }
+
+      let containerStageX = 0;
+      if (p < 0.31) {
+        containerStageX = 0;
+      } else if (p < 0.5) {
+        containerStageX = lerp(0, 44, shipSail);
+      } else {
+        containerStageX = lerp(44, 0, easeInOutCubic((p - 0.5) / 0.12));
+      }
+
+      const containerScale =
+        p < 0.58 ? 0.56 : lerp(0.56, 0.36, clamp01((p - 0.58) / 0.12));
+      const containerOpacity = 1 - clamp01((p - 0.64) / 0.07);
+
+      if (shipRef.current) {
+        const sx = (shipStageX / 100) * w;
+        shipRef.current.style.opacity = String(shipOpacity);
+        shipRef.current.style.transform = `translate3d(calc(-50% + ${sx}px), 0, 0)`;
+      }
+
+      if (planeRef.current) {
+        const px = (planeStageX / 100) * w;
+        const py = -(planeStageY / 100) * h;
+        planeRef.current.style.opacity = String(planeOpacity);
+        planeRef.current.style.transform = `translate3d(calc(-50% + ${px}px), ${py}px, 0) rotate(${planeRotate}deg)`;
+      }
+
+      if (containerRef.current) {
+        const cx = (containerStageX / 100) * w;
+        const cy = -(containerStageY / 100) * h;
+        containerRef.current.style.opacity = String(containerOpacity);
+        containerRef.current.style.transform = `translate3d(calc(-50% + ${cx}px), ${cy}px, 0) scale(${containerScale}) rotate(${containerSpin}deg)`;
+      }
+
+      // Update discrete card visibility only when a threshold flips (max 4 state updates total)
+      const prev = cardsShownRef.current;
+      let changed = false;
+      const next = prev.map((val, i) => {
+        const shouldShow = p >= CARD_THRESHOLDS[i];
+        if (shouldShow !== val) changed = true;
+        return shouldShow;
+      });
+      if (changed) {
+        cardsShownRef.current = next;
+        setVisibleCards(next);
+      }
+    };
+
+    const scheduleTick = () => {
+      if (rafRef.current !== null) return;
+      const tick = () => {
+        const diff = targetRef.current - smoothRef.current;
+        if (Math.abs(diff) <= 0.0008) {
+          smoothRef.current = targetRef.current;
+          applyFrame(smoothRef.current);
+          rafRef.current = null;
+          return;
+        }
+        smoothRef.current += diff * 0.16;
+        applyFrame(smoothRef.current);
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
     const onScroll = () => {
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      // Skip work cleanly if section is completely above or below the viewport
+      if (rect.bottom < -100 || rect.top > window.innerHeight + 100) {
+        const edgeP = rect.bottom < 0 ? 1 : 0;
+        if (targetRef.current !== edgeP) {
+          targetRef.current = edgeP;
+          smoothRef.current = edgeP;
+          applyFrame(edgeP);
+        }
+        return;
+      }
       const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
       targetRef.current = clamp01(-rect.top / scrollable);
+      scheduleTick();
     };
 
+    const onResize = () => {
+      updateStageSize();
+      applyFrame(smoothRef.current);
+    };
+
+    updateStageSize();
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    applyFrame(smoothRef.current);
 
-    let rafId = 0;
-    const tick = () => {
-      const diff = targetRef.current - smoothRef.current;
-      if (Math.abs(diff) > 0.0005) {
-        smoothRef.current =
-          Math.abs(diff) < 0.002 ? targetRef.current : smoothRef.current + diff * 0.14;
-        setP(smoothRef.current);
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
-  // Phase 1 (0.00 -> 0.30): Container starts high (205%), rotates 360deg as it falls straight down vertically.
-  //                         Ship is NOT visible at p=0; it glides in from the left (0.12 -> 0.28) to catch the container.
-  // Phase 2 (0.30 -> 0.54): Ship sails rightward carrying the container, then clears out.
-  // Phase 3 (0.52 -> 0.72): Plane enters; container lifts/drops onto the plane and DISAPPEARS inside the cargo bay (0.65 -> 0.72).
-  // Phase 4 (0.72 -> 1.00): Plane takes off and exits cleanly across the sky.
-
-  const shipEnter = easeOutCubic((p - 0.12) / 0.16);
-  const shipSail = easeInOutCubic((p - 0.31) / 0.23);
-  const shipExitFade = 1 - clamp01((p - 0.5) / 0.09);
-  const shipStageX = lerp(-60, 0, shipEnter) + lerp(0, 44, shipSail);
-  const shipOpacity = clamp01((p - 0.12) / 0.1) * shipExitFade;
-
-  const planeEnter = easeOutCubic((p - 0.5) / 0.16);
-  const planeTakeoff = easeInQuad((p - 0.74) / 0.26);
-  const planeOpacity = clamp01((p - 0.5) / 0.08) * (1 - clamp01((p - 0.94) / 0.06));
-  const planeStageX = lerp(-85, 0, planeEnter) + lerp(0, 130, planeTakeoff);
-  const planeStageY = lerp(0, 95, planeTakeoff);
-  const planeRotate = lerp(0, -8.5, clamp01((p - 0.74) / 0.16));
-
-  // Long vertical fall from 205% -> 19.2% onto ship deck, with full 360deg rotation during drop
-  const dropT = easeInQuad(p / 0.29);
-  const containerSpin = lerp(0, 360, easeInOutCubic(p / 0.27));
-  const liftToPlane = easeInOutCubic((p - 0.5) / 0.1);
-  const loadIntoPlane = easeOutCubic((p - 0.6) / 0.11);
-
-  let containerStageY = lerp(205, 19.2, dropT);
-  if (p >= 0.5 && p < 0.6) {
-    containerStageY = lerp(19.2, 46, liftToPlane);
-  } else if (p >= 0.6) {
-    containerStageY = lerp(46, 20, loadIntoPlane);
-  }
-
-  let containerStageX = 0;
-  if (p < 0.31) {
-    containerStageX = 0;
-  } else if (p < 0.5) {
-    containerStageX = lerp(0, 44, shipSail);
-  } else {
-    containerStageX = lerp(44, 0, easeInOutCubic((p - 0.5) / 0.12));
-  }
-
-  const containerScale =
-    p < 0.58 ? 0.56 : lerp(0.56, 0.36, clamp01((p - 0.58) / 0.12));
-
-  // Container disappears smoothly as it enters the flight (0.64 -> 0.71)
-  const containerOpacity = 1 - clamp01((p - 0.64) / 0.07);
-
-  // 4 Member Bodies appear around the container, ship, and flight as the scroll unfolds:
-  // [0] Spices Board (top-left, during container drop)
-  // [1] IOPEPC       (bottom-left, as ship arrives & sails)
-  // [2] FIEO         (top-right, as container transfers to flight)
-  // [3] Coir Board   (bottom-right, as flight takes off)
-  const cardThresholds = [0.14, 0.34, 0.54, 0.74];
-
-  const renderCard = (idx: number, extraClass = '') => {
+  const renderCard = (idx: number) => {
     const body = REGISTERED_BODIES[idx];
-    const visible = p >= cardThresholds[idx];
+    const visible = visibleCards[idx];
     return (
       <div
         key={body.name}
-        className={`bg-ivory/95 backdrop-blur-md border border-ink/15 rounded-sm p-2.5 sm:p-4 lg:p-5 flex flex-col items-center text-center justify-between gap-1.5 sm:gap-2.5 shadow-xl transition-all duration-500 ease-out ${extraClass}`}
+        className="bg-ivory border border-ink/15 rounded-sm p-2.5 sm:p-4 lg:p-5 flex flex-col items-center text-center justify-between gap-1.5 sm:gap-2.5 shadow-xl transition-all duration-500 ease-out"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible
@@ -132,6 +198,7 @@ export const AccreditationsJourney: React.FC = () => {
           <img
             src={body.logo}
             alt={body.name}
+            decoding="async"
             className="max-h-9 sm:max-h-12 lg:max-h-14 w-auto object-contain"
           />
         </div>
@@ -150,68 +217,60 @@ export const AccreditationsJourney: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative h-[310vh] bg-linen border-y border-ink/10"
+      className="relative h-[300vh] bg-linen border-y border-ink/10"
       aria-label="Registered Member Bodies and Global Logistics"
     >
       <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-between">
-        {/* Top Row: Two Member Body cards framing the upper sky lane (top-left & top-right) */}
+        {/* Top Row: Two Member Body cards framing the open central fall corridor */}
         <div className="relative z-40 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-3 sm:pt-6">
           <div className="grid grid-cols-2 lg:flex lg:items-start lg:justify-between gap-2.5 sm:gap-6">
             <div className="lg:w-[250px]">{renderCard(0)}</div>
-            <div className="hidden lg:block text-center max-w-xs pt-2">
-              <p className="text-xs sm:text-sm font-medium text-slateink">
-                Recognised across India's statutory export promotion councils and commodity boards.
-              </p>
-            </div>
             <div className="lg:w-[250px]">{renderCard(2)}</div>
           </div>
         </div>
 
         {/* Center Diorama Stage: Falling Rotating Container -> Appearing Ship -> Disappearing into Flight */}
         <div className="relative w-full flex-1 flex flex-col justify-end items-center">
-          <div className="relative w-full max-w-[820px] aspect-[850/280] mx-auto">
-            {/* Cargo Ship (hidden at start, glides in to catch container) */}
+          <div ref={stageRef} className="relative w-full max-w-[820px] aspect-[850/280] mx-auto">
+            {/* Cargo Ship */}
             <div
-              className="absolute bottom-0 w-[80%] pointer-events-none z-10"
-              style={{
-                left: `${50 + shipStageX}%`,
-                opacity: shipOpacity,
-                transform: 'translate3d(-50%, 0, 0)',
-              }}
+              ref={shipRef}
+              className="absolute bottom-0 left-1/2 w-[80%] pointer-events-none z-10 will-change-transform"
+              style={{ opacity: 0, transform: 'translate3d(-50%, 0, 0)' }}
             >
               <img
                 src="/images/logistics/ship.png"
                 alt="Cargo vessel receiving accredited export container"
+                decoding="async"
                 className="w-full h-auto object-contain select-none"
               />
             </div>
 
             {/* Cargo Flight */}
             <div
-              className="absolute w-[78%] pointer-events-none z-10"
+              ref={planeRef}
+              className="absolute bottom-0 left-1/2 w-[78%] pointer-events-none z-10 will-change-transform"
               style={{
-                left: `${50 + planeStageX}%`,
-                bottom: `${planeStageY}%`,
-                opacity: planeOpacity,
-                transform: `translate3d(-50%, 0, 0) rotate(${planeRotate}deg)`,
+                opacity: 0,
+                transform: 'translate3d(-50%, 0, 0)',
                 transformOrigin: 'center bottom',
               }}
             >
               <img
                 src="/images/logistics/plane.png"
                 alt="Cargo aircraft departing with export container"
+                decoding="async"
                 className="w-full h-auto object-contain select-none"
               />
             </div>
 
-            {/* Rotating & Falling Titled Container (disappears into plane) */}
+            {/* Rotating & Falling Titled Container */}
             <div
-              className="absolute w-[54%] aspect-[652/174] pointer-events-none z-30"
+              ref={containerRef}
+              className="absolute bottom-0 left-1/2 w-[54%] aspect-[652/174] pointer-events-none z-30 will-change-transform"
               style={{
-                left: `${50 + containerStageX}%`,
-                bottom: `${containerStageY}%`,
-                opacity: containerOpacity,
-                transform: `translate3d(-50%, 0, 0) scale(${containerScale}) rotate(${containerSpin}deg)`,
+                opacity: 1,
+                transform: 'translate3d(-50%, -200%, 0) scale(0.56)',
                 transformOrigin: 'center center',
               }}
             >
@@ -219,6 +278,7 @@ export const AccreditationsJourney: React.FC = () => {
                 <img
                   src="/images/logistics/container.png"
                   alt="Shipping container"
+                  decoding="async"
                   className="w-full h-full object-fill select-none rounded-[2px]"
                 />
                 <div
