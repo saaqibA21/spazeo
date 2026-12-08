@@ -15,8 +15,8 @@ interface VideoProfile {
 const DESKTOP_PROFILE: VideoProfile = {
   folder: '/scroll-frames',
   srcW: 1280,
-  cropY: 70,
-  cropH: 580,
+  cropY: 0,
+  cropH: 720,
 };
 
 const MOBILE_PROFILE: VideoProfile = {
