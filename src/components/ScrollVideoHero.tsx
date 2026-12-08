@@ -18,8 +18,7 @@ export const ScrollVideoHero: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const framesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
   const targetProgressRef = useRef(0);
-  const smoothProgressRef = useRef(0);
-  const autoFrameRef = useRef(0);
+  const smoothFrameRef = useRef(0);
   const lastDrawnFrameRef = useRef(-1);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -113,11 +112,7 @@ export const ScrollVideoHero: React.FC = () => {
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      const fallbackIdx =
-        targetProgressRef.current < 0.02
-          ? Math.floor(autoFrameRef.current) % TOTAL_FRAMES
-          : Math.round(smoothProgressRef.current * (TOTAL_FRAMES - 1));
-      drawFrame(fallbackIdx);
+      drawFrame(Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(smoothFrameRef.current))));
     };
 
     resize();
@@ -143,30 +138,31 @@ export const ScrollVideoHero: React.FC = () => {
       lastTime = now;
 
       const target = targetProgressRef.current;
-      let frameIdx = 0;
 
-      if (target < 0.02) {
-        autoFrameRef.current = (autoFrameRef.current + (dt / 1000) * AUTOPLAY_FPS) % TOTAL_FRAMES;
-        frameIdx = Math.floor(autoFrameRef.current);
-        smoothProgressRef.current = 0;
+      if (target < 0.015) {
+        // Autoplay smoothly at 24fps while resting at the top
+        smoothFrameRef.current =
+          (smoothFrameRef.current + (dt / 1000) * AUTOPLAY_FPS) % TOTAL_FRAMES;
       } else {
-        const normalizedScroll = (target - 0.02) / 0.98;
-        const current = smoothProgressRef.current;
-        const next = current + (normalizedScroll - current) * 0.14;
-        smoothProgressRef.current = Math.abs(normalizedScroll - next) < 0.0005 ? normalizedScroll : next;
-        frameIdx = Math.max(
-          0,
-          Math.min(TOTAL_FRAMES - 1, Math.round(smoothProgressRef.current * (TOTAL_FRAMES - 1)))
-        );
-        autoFrameRef.current = frameIdx;
+        // Smoothly lerp from current frame toward scroll-mapped target frame
+        const normalizedScroll = (target - 0.015) / 0.985;
+        const targetFrame = normalizedScroll * (TOTAL_FRAMES - 1);
+        const diff = targetFrame - smoothFrameRef.current;
+        smoothFrameRef.current =
+          Math.abs(diff) < 0.08 ? targetFrame : smoothFrameRef.current + diff * 0.16;
       }
+
+      const frameIdx = Math.max(
+        0,
+        Math.min(TOTAL_FRAMES - 1, Math.round(smoothFrameRef.current))
+      );
 
       if (frameIdx !== lastDrawnFrameRef.current) {
         drawFrame(frameIdx);
         lastDrawnFrameRef.current = frameIdx;
       }
 
-      setScrollProgress((prev) => (Math.abs(prev - target) > 0.006 ? target : prev));
+      setScrollProgress((prev) => (Math.abs(prev - target) > 0.005 ? target : prev));
       rafId = requestAnimationFrame(tick);
     };
 
