@@ -2,11 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { CountUpValue, Reveal } from '../components/Reveal';
+import { TradeMembershipsOrbit } from '../components/TradeMembershipsOrbit';
 import {
   EXPORT_CORRIDORS,
   KEY_METRICS,
   LEADERSHIP,
-  REGISTERED_BODIES,
   SITE_INFO,
 } from '../data/spazeoData';
 
@@ -121,34 +121,11 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="bg-ivory py-20 lg:py-24">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-16">
-          <div>
-            <Reveal>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-ink mb-8">
-                Registered Trade Memberships
-              </h2>
-            </Reveal>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-              {REGISTERED_BODIES.map((b, idx) => (
-                <Reveal key={b.name} variant="scale" delay={(idx % 4) * 70}>
-                  <div className="h-full bg-linen/60 border border-ink/10 rounded-sm p-4 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-4">
-                    <img
-                      src={b.logo}
-                      alt={b.name}
-                      className="h-14 sm:h-20 w-auto object-contain"
-                    />
-                    <div>
-                      <p className="text-xs sm:text-sm font-semibold text-ink">{b.name}</p>
-                      <p className="text-[11px] sm:text-xs text-slateink mt-0.5 leading-snug">{b.subtitle}</p>
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
+      <TradeMembershipsOrbit />
 
-          <Reveal className="border-t border-ink/10 pt-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <section className="bg-ivory py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <Reveal className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div>
               <h2 className="font-display text-3xl font-semibold text-ink">
                 Export Destinations
