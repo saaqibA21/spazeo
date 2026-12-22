@@ -317,11 +317,11 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <a
-              href={SITE_INFO.landlineHref}
+              href={SITE_INFO.mobileHref}
               className="inline-flex items-center gap-2.5 px-6 py-4 bg-gold text-obsidian text-xs font-semibold uppercase tracking-[0.14em] rounded-sm hover:bg-amber-300 transition-colors tabular-nums"
             >
               <Phone className="w-4 h-4" />
-              <span>Call {SITE_INFO.landline}</span>
+              <span>Call {SITE_INFO.mobile}</span>
             </a>
             <Link
               to="/contact"

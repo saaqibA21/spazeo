@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="54" fill="#F4FBF4" stroke="#1B5E20" stroke-width="4"/>
+  <circle cx="60" cy="60" r="47" stroke="#E69500" stroke-width="1.5"/>
+  <path d="M60 22C47 30 43 44 57 56C63 44 63 32 60 22Z" fill="#2E7D32"/>
+  <path d="M60 22C73 30 77 44 63 56C57 44 57 32 60 22Z" fill="#558B2F"/>
+  <path d="M40 50C47 47 54 50 58 57C50 57 44 55 40 50Z" fill="#E69500"/>
+  <path d="M80 50C73 47 66 50 62 57C70 57 76 55 80 50Z" fill="#E69500"/>
+  <text x="60" y="79" text-anchor="middle" fill="#1B5E20" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="18" letter-spacing="1.2">APEDA</text>
+  <text x="60" y="92" text-anchor="middle" fill="#4E5D4E" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6.5" letter-spacing="0.8">GOVT. OF INDIA</text>
+</svg>

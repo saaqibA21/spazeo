@@ -78,11 +78,6 @@ export const ContactPage: React.FC = () => {
                       {SITE_INFO.mobile}
                     </a>
                   </p>
-                  <p className="text-sm text-slateink tabular-nums">
-                    <a href={SITE_INFO.landlineHref} className="hover:text-crimson">
-                      Landline: {SITE_INFO.landline}
-                    </a>
-                  </p>
                 </div>
               </div>
 

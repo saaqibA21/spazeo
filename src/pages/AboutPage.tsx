@@ -80,9 +80,9 @@ export const AboutPage: React.FC = () => {
             </p>
           </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 max-w-4xl gap-6">
             {LEADERSHIP.map((leader, idx) => (
-              <Reveal key={leader.name} variant="scale" delay={(idx % 3) * 90}>
+              <Reveal key={leader.name} variant="scale" delay={idx * 90}>
                 <article className="h-full bg-ivory border border-ink/10 rounded-sm overflow-hidden flex flex-col hover:border-crimson/40 transition-colors">
                   <div className="aspect-[4/3] bg-parchment/45 overflow-hidden flex items-center justify-center">
                     {leader.image ? (
@@ -131,7 +131,7 @@ export const AboutPage: React.FC = () => {
             </Reveal>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {REGISTERED_BODIES.map((b, idx) => (
-                <Reveal key={b.name} variant="scale" delay={idx * 90}>
+                <Reveal key={b.name} variant="scale" delay={(idx % 4) * 70}>
                   <div className="h-full bg-linen/60 border border-ink/10 rounded-sm p-4 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-4">
                     <img
                       src={b.logo}

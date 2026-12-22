@@ -16,11 +16,11 @@ export const Footer: React.FC = () => {
             </p>
             <div className="pt-2 space-y-2 text-sm text-ivory/80">
               <a
-                href={SITE_INFO.landlineHref}
+                href={SITE_INFO.mobileHref}
                 className="flex items-center gap-2.5 hover:text-gold transition-colors tabular-nums"
               >
                 <Phone className="w-4 h-4 text-gold shrink-0" />
-                <span>{SITE_INFO.landline} / {SITE_INFO.mobile}</span>
+                <span>{SITE_INFO.mobile}</span>
               </a>
               <a
                 href={`mailto:${SITE_INFO.email}`}

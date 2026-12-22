@@ -46,8 +46,6 @@ export const SITE_INFO = {
     'With over 25 years of expertise in agricultural exports, we connect global and domestic markets with graded Indian harvests—direct from farms and our dedicated warehousing network.',
   aboutSummary:
     'We are a recognised export house dealing with yellow maize, fresh produce, spices, grains, and edible commodities to Vietnam, Taiwan, Singapore, Malaysia, China, Thailand, Sri Lanka, Dubai, and Indonesia.',
-  landline: '044 - 31490794',
-  landlineHref: 'tel:+914431490794',
   mobile: '+91 93448 03113',
   mobileHref: 'tel:+919344803113',
   email: 'enquiry@spazeo.com',
@@ -126,6 +124,46 @@ export const REGISTERED_BODIES = [
     name: 'Coir Board India',
     subtitle: 'Government of India',
     logo: '/images/badges/coir-board.png',
+  },
+  {
+    name: 'IEC',
+    subtitle: 'Importer-Exporter Code',
+    logo: '/images/badges/iec.svg',
+  },
+  {
+    name: 'APEDA',
+    subtitle: 'Agricultural & Processed Food Products Export Development Authority',
+    logo: '/images/badges/apeda.svg',
+  },
+  {
+    name: 'ISO',
+    subtitle: 'International Organization for Standardization',
+    logo: '/images/badges/iso.svg',
+  },
+  {
+    name: 'GST',
+    subtitle: 'Goods & Services Tax, Government of India',
+    logo: '/images/badges/gst.svg',
+  },
+  {
+    name: 'FSSAI',
+    subtitle: 'Food Safety & Standards Authority of India',
+    logo: '/images/badges/fssai.svg',
+  },
+  {
+    name: 'Indian Railways',
+    subtitle: 'Registered Vendor & Freight Partner',
+    logo: '/images/badges/indian-railways.svg',
+  },
+  {
+    name: 'DGFT',
+    subtitle: 'Directorate General of Foreign Trade',
+    logo: '/images/badges/dgft.svg',
+  },
+  {
+    name: 'TRANS',
+    subtitle: 'Registered Logistics & Transport',
+    logo: '/images/badges/trans.svg',
   },
 ];
 
@@ -406,37 +444,10 @@ export const LEADERSHIP: LeaderMember[] = [
     initials: 'S',
   },
   {
-    name: 'Mrs. Menaka Sukumar',
-    title: 'Vice-Chairman',
-    affiliations: ['Spazeo Group of Companies'],
-    image: '/images/leadership/menaka.png',
-    initials: 'MS',
-  },
-  {
     name: 'Mr. Mokeshwaran Sukumar',
     title: 'Managing Director',
     affiliations: ['Spazeo Merchandise Pvt Ltd', 'Mozasu Multi Products & Services'],
     image: '/images/leadership/mokeshwaran.png',
-    initials: 'MS',
-  },
-  {
-    name: 'Mr. Naveen Raj',
-    title: 'Proprietor & Director',
-    affiliations: [
-      'Proprietor, Spazeo Exim India',
-      'Director, Spazeo Merchandise Pvt Ltd',
-      'Director, Rikasun Energies Pvt Ltd',
-    ],
-    image: '/images/leadership/naveen-raj.png',
-    initials: 'NR',
-  },
-  {
-    name: 'Mrs. Mithrashwari Sukumar',
-    title: 'Managing Director & Director',
-    affiliations: [
-      'Managing Director, Rikasun Energies Pvt Ltd',
-      'Director, Spazeo Merchandise Pvt Ltd',
-    ],
     initials: 'MS',
   },
 ];

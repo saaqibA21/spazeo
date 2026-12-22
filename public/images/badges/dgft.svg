@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="54" fill="#F8F5EE" stroke="#1B365D" stroke-width="4"/>
+  <path d="M60 18L76 28V52C76 66 60 76 60 76C60 76 44 66 44 52V28L60 18Z" fill="#1B365D"/>
+  <path d="M51 34H69M51 43H69M54 52H66" stroke="#FFC740" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="60" y="92" text-anchor="middle" fill="#1B365D" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="16" letter-spacing="1.8">DGFT</text>
+  <text x="60" y="103" text-anchor="middle" fill="#64748B" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6" letter-spacing="0.6">FOREIGN TRADE</text>
+</svg>

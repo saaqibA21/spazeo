@@ -24,7 +24,13 @@ function easeInQuad(t: number): number {
   return x * x;
 }
 
-const CARD_THRESHOLDS = [0.14, 0.34, 0.54, 0.74];
+const CARD_THRESHOLDS = [
+  0.06, 0.12, 0.18, 0.24, 0.31, 0.38,
+  0.45, 0.52, 0.58, 0.64, 0.71, 0.78,
+];
+
+const TOP_CARD_INDICES = [0, 2, 4, 6, 8, 10];
+const BOTTOM_CARD_INDICES = [1, 3, 5, 7, 9, 11];
 
 export const AccreditationsJourney: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -37,8 +43,10 @@ export const AccreditationsJourney: React.FC = () => {
   const targetRef = useRef(0);
   const smoothRef = useRef(0);
   const rafRef = useRef<number | null>(null);
-  const cardsShownRef = useRef([false, false, false, false]);
-  const [visibleCards, setVisibleCards] = useState([false, false, false, false]);
+  const cardsShownRef = useRef<boolean[]>(REGISTERED_BODIES.map(() => false));
+  const [visibleCards, setVisibleCards] = useState<boolean[]>(() =>
+    REGISTERED_BODIES.map(() => false)
+  );
 
   useEffect(() => {
     const updateStageSize = () => {
@@ -111,11 +119,11 @@ export const AccreditationsJourney: React.FC = () => {
         containerRef.current.style.transform = `translate3d(calc(-50% + ${cx}px), ${cy}px, 0) scale(${containerScale}) rotate(${containerSpin}deg)`;
       }
 
-      // Update discrete card visibility only when a threshold flips (max 4 state updates total)
+      // Update discrete card visibility only when a threshold flips
       const prev = cardsShownRef.current;
       let changed = false;
       const next = prev.map((val, i) => {
-        const shouldShow = p >= CARD_THRESHOLDS[i];
+        const shouldShow = p >= (CARD_THRESHOLDS[i] ?? 0.8);
         if (shouldShow !== val) changed = true;
         return shouldShow;
       });
@@ -182,31 +190,32 @@ export const AccreditationsJourney: React.FC = () => {
 
   const renderCard = (idx: number) => {
     const body = REGISTERED_BODIES[idx];
+    if (!body) return null;
     const visible = visibleCards[idx];
     return (
       <div
         key={body.name}
-        className="bg-ivory border border-ink/15 rounded-sm p-2.5 sm:p-4 lg:p-5 flex flex-col items-center text-center justify-between gap-1.5 sm:gap-2.5 shadow-xl transition-all duration-500 ease-out"
+        className="bg-ivory border border-ink/15 rounded-sm p-1.5 sm:p-3 flex flex-col items-center text-center justify-between gap-1 sm:gap-2 shadow-lg transition-all duration-500 ease-out"
         style={{
           opacity: visible ? 1 : 0,
           transform: visible
             ? 'translate3d(0, 0, 0) scale(1)'
-            : 'translate3d(0, 18px, 0) scale(0.95)',
+            : 'translate3d(0, 16px, 0) scale(0.95)',
         }}
       >
-        <div className="h-9 sm:h-12 lg:h-14 flex items-center justify-center">
+        <div className="h-7 sm:h-11 lg:h-12 flex items-center justify-center">
           <img
             src={body.logo}
             alt={body.name}
             decoding="async"
-            className="max-h-9 sm:max-h-12 lg:max-h-14 w-auto object-contain"
+            className="max-h-7 sm:max-h-11 lg:max-h-12 w-auto object-contain"
           />
         </div>
-        <div>
-          <p className="text-[11px] sm:text-sm font-semibold text-ink leading-tight">
+        <div className="w-full">
+          <p className="text-[10px] sm:text-xs font-semibold text-ink leading-tight truncate">
             {body.name}
           </p>
-          <p className="text-[10px] sm:text-xs text-slateink mt-0.5 leading-snug line-clamp-2">
+          <p className="hidden sm:block text-[10px] text-slateink mt-0.5 leading-snug line-clamp-2">
             {body.subtitle}
           </p>
         </div>
@@ -217,15 +226,14 @@ export const AccreditationsJourney: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative h-[300vh] bg-linen border-y border-ink/10"
+      className="relative h-[320vh] bg-linen border-y border-ink/10"
       aria-label="Registered Member Bodies and Global Logistics"
     >
       <div className="sticky top-20 h-[calc(100vh-5rem)] overflow-hidden relative flex flex-col justify-between">
-        {/* Top Row: Two Member Body cards framing the open central fall corridor */}
-        <div className="relative z-40 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-3 sm:pt-6">
-          <div className="grid grid-cols-2 lg:flex lg:items-start lg:justify-between gap-2.5 sm:gap-6">
-            <div className="lg:w-[250px]">{renderCard(0)}</div>
-            <div className="lg:w-[250px]">{renderCard(2)}</div>
+        {/* Top Row: Six Member Body cards across the top */}
+        <div className="relative z-40 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3 lg:gap-4">
+            {TOP_CARD_INDICES.map((idx) => renderCard(idx))}
           </div>
         </div>
 
@@ -297,11 +305,10 @@ export const AccreditationsJourney: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Dark Plinth with Bottom-Left & Bottom-Right Member Body Cards */}
-        <div className="relative z-40 bg-[#221E1F] shrink-0 py-3.5 sm:py-5">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 lg:flex lg:items-center lg:justify-between gap-2.5 sm:gap-6">
-            <div className="lg:w-[270px]">{renderCard(1)}</div>
-            <div className="lg:w-[270px]">{renderCard(3)}</div>
+        {/* Bottom Dark Plinth with Six Member Body Cards */}
+        <div className="relative z-40 bg-[#221E1F] shrink-0 py-2.5 sm:py-4">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3 lg:gap-4">
+            {BOTTOM_CARD_INDICES.map((idx) => renderCard(idx))}
           </div>
         </div>
       </div>

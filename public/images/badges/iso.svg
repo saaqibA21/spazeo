@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="54" fill="#F2F6FB" stroke="#0B3D91" stroke-width="4"/>
+  <circle cx="60" cy="60" r="39" stroke="#0B3D91" stroke-width="2"/>
+  <ellipse cx="60" cy="60" rx="18" ry="39" stroke="#0B3D91" stroke-width="1.6"/>
+  <line x1="21" y1="60" x2="99" y2="60" stroke="#0B3D91" stroke-width="1.6"/>
+  <path d="M27 42H93M27 78H93" stroke="#0B3D91" stroke-width="1.3"/>
+  <rect x="24" y="45" width="72" height="30" rx="2" fill="#0B3D91"/>
+  <text x="60" y="66" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="19" letter-spacing="2.5">ISO</text>
+  <text x="60" y="108" text-anchor="middle" fill="#0B3D91" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6.5" letter-spacing="1">CERTIFIED</text>
+</svg>

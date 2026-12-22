@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="54" fill="#FFFFFF" stroke="#154360" stroke-width="3.5"/>
+  <path d="M26 48C32 30 48 22 65 24C80 26 91 36 94 49" stroke="#F37021" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M32 50C37 36 49 30 63 31C75 32 84 40 87 50" stroke="#2E8B57" stroke-width="4.5" stroke-linecap="round"/>
+  <text x="60" y="75" text-anchor="middle" fill="#154360" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" font-size="25" letter-spacing="1">fssai</text>
+  <text x="60" y="92" text-anchor="middle" fill="#2E8B57" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7" letter-spacing="0.9">FOOD SAFETY INDIA</text>
+</svg>

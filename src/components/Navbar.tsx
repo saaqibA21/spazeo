@@ -84,13 +84,13 @@ export const Navbar: React.FC = () => {
 
           <div className="hidden lg:flex items-center gap-5">
             <a
-              href={SITE_INFO.landlineHref}
+              href={SITE_INFO.mobileHref}
               className={`inline-flex items-center gap-2 text-xs font-medium tabular-nums transition-colors ${
                 isHomeHero ? 'text-ivory/85 hover:text-ivory' : 'text-slateink hover:text-ink'
               }`}
             >
               <Phone className={`w-3.5 h-3.5 ${isHomeHero ? 'text-gold' : 'text-crimson'}`} />
-              <span>{SITE_INFO.landline}</span>
+              <span>{SITE_INFO.mobile}</span>
             </a>
             <Link
               to="/contact"
@@ -199,7 +199,7 @@ export const Navbar: React.FC = () => {
                   className="flex items-center gap-2 hover:text-gold tabular-nums"
                 >
                   <Phone className="w-3.5 h-3.5 text-gold" />
-                  <span>{SITE_INFO.mobile} / {SITE_INFO.landline}</span>
+                  <span>{SITE_INFO.mobile}</span>
                 </a>
                 <a
                   href={`mailto:${SITE_INFO.email}`}
