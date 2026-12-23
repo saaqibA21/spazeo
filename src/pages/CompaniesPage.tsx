@@ -246,14 +246,17 @@ export const CompaniesPage: React.FC = () => {
               </div>
 
               {/* Stationary Center Spazeo Core Hub */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-28 sm:h-28 bg-obsidian border-2 border-gold/60 rounded-sm shadow-lg flex flex-col items-center justify-center p-2 sm:p-3 text-center z-20 pointer-events-none">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 bg-obsidian border-2 border-gold/60 rounded-sm shadow-lg flex flex-col items-center justify-center p-1.5 sm:p-2.5 text-center z-20 pointer-events-none">
                 <img
                   src="/images/spazeo-logo.png"
-                  alt="Spazeo Group"
-                  className="w-9 h-9 sm:w-12 sm:h-12 object-contain"
+                  alt="Spazeo Group of Companies"
+                  className="w-8 h-8 sm:w-11 sm:h-11 object-contain"
                 />
-                <span className="mt-1 sm:mt-1.5 text-[8px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-gold leading-none">
+                <span className="mt-1 sm:mt-1.5 text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-gold leading-none">
                   Spazeo
+                </span>
+                <span className="mt-0.5 text-[6px] sm:text-[7.5px] font-semibold uppercase tracking-[0.1em] text-ivory/85 leading-tight">
+                  Group of Companies
                 </span>
               </div>
             </div>
