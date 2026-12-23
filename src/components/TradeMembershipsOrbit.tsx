@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { REGISTERED_BODIES } from '../data/spazeoData';
 import { Reveal } from './Reveal';
@@ -242,7 +243,7 @@ export const TradeMembershipsOrbit: React.FC = () => {
 
         <div
           ref={stageRef}
-          className="relative max-w-7xl mx-auto h-[320px] sm:h-[380px] lg:h-[410px]"
+          className="relative isolate z-10 max-w-7xl mx-auto h-[320px] sm:h-[380px] lg:h-[410px]"
         >
           <svg
             viewBox="0 0 1000 220"
@@ -340,73 +341,94 @@ export const TradeMembershipsOrbit: React.FC = () => {
       </div>
 
       {/* Lightbox Modal when clicking the centered registration */}
-      {lightboxIdx !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-obsidian/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxIdx(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxIdx(null)}
-            className="absolute top-5 right-5 w-10 h-10 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:bg-crimson hover:border-crimson transition-colors"
-            aria-label="Close registration view"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT);
-            }}
-            className="hidden sm:flex w-11 h-11 items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors mr-4"
-            aria-label="Previous registration"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
+      {lightboxIdx !== null &&
+        createPortal(
           <div
-            className="max-w-lg w-full bg-ivory border border-gold/40 rounded-sm overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] bg-obsidian/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            onClick={() => setLightboxIdx(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={REGISTERED_BODIES[lightboxIdx].name}
           >
-            <div className="p-10 sm:p-14 flex items-center justify-center bg-ivory">
-              <img
-                src={REGISTERED_BODIES[lightboxIdx].logo}
-                alt={REGISTERED_BODIES[lightboxIdx].name}
-                className="max-h-44 sm:max-h-52 w-auto object-contain"
-              />
-            </div>
-            <div className="px-6 py-5 bg-obsidian border-t border-gold/25 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-ivory">
-                  {REGISTERED_BODIES[lightboxIdx].name}
-                </p>
-                <p className="text-xs text-ivory/75 mt-1">
-                  {REGISTERED_BODIES[lightboxIdx].subtitle}
-                </p>
-              </div>
-              <span className="text-xs font-semibold tabular-nums text-gold shrink-0">
-                {String(lightboxIdx + 1).padStart(2, '0')} / {String(COUNT).padStart(2, '0')}
-              </span>
-            </div>
-          </div>
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 w-10 h-10 flex items-center justify-center border border-ivory/30 bg-obsidian/85 text-ivory rounded-sm hover:bg-crimson hover:border-crimson transition-colors"
+              aria-label="Close registration view"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIdx((lightboxIdx + 1) % COUNT);
-            }}
-            className="hidden sm:flex w-11 h-11 items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors ml-4"
-            aria-label="Next registration"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT);
+              }}
+              className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors mr-5"
+              aria-label="Previous registration"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              className="max-w-lg w-full bg-ivory border border-gold/40 rounded-sm overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-10 sm:p-14 flex items-center justify-center bg-ivory">
+                <img
+                  src={REGISTERED_BODIES[lightboxIdx].logo}
+                  alt={REGISTERED_BODIES[lightboxIdx].name}
+                  className="max-h-44 sm:max-h-52 w-auto object-contain"
+                />
+              </div>
+              <div className="px-5 py-4 sm:px-6 sm:py-5 bg-obsidian border-t border-gold/25 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-ivory">
+                    {REGISTERED_BODIES[lightboxIdx].name}
+                  </p>
+                  <p className="text-xs text-ivory/75 mt-1">
+                    {REGISTERED_BODIES[lightboxIdx].subtitle}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT)}
+                    className="sm:hidden w-8 h-8 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold"
+                    aria-label="Previous registration"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-semibold tabular-nums text-gold">
+                    {String(lightboxIdx + 1).padStart(2, '0')} / {String(COUNT).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx + 1) % COUNT)}
+                    className="sm:hidden w-8 h-8 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold"
+                    aria-label="Next registration"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((lightboxIdx + 1) % COUNT);
+              }}
+              className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors ml-5"
+              aria-label="Next registration"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>,
+          document.body
+        )}
     </section>
   );
 };

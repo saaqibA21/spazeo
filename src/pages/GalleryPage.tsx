@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GALLERY_ITEMS } from '../data/spazeoData';
 import { Reveal } from '../components/Reveal';
@@ -247,7 +248,7 @@ export const GalleryPage: React.FC = () => {
         {/* Orbital Cards */}
         <div
           ref={stageRef}
-          className="relative max-w-7xl mx-auto h-[340px] sm:h-[430px] lg:h-[470px]"
+          className="relative isolate z-10 max-w-7xl mx-auto h-[340px] sm:h-[430px] lg:h-[470px]"
         >
           <svg
             viewBox="0 0 1000 220"
@@ -346,61 +347,89 @@ export const GalleryPage: React.FC = () => {
       </section>
 
       {/* Lightbox Modal when clicking the centered photo */}
-      {lightboxIdx !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-obsidian/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxIdx(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxIdx(null)}
-            className="absolute top-5 right-5 w-10 h-10 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:bg-crimson hover:border-crimson transition-colors"
-            aria-label="Close gallery view"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT);
-            }}
-            className="absolute left-3 sm:left-8 w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/70 text-ivory rounded-sm hover:bg-gold hover:text-obsidian transition-colors"
-            aria-label="Previous image"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
+      {lightboxIdx !== null &&
+        createPortal(
           <div
-            className="max-w-4xl w-full flex flex-col items-center gap-4"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] bg-obsidian/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            onClick={() => setLightboxIdx(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={GALLERY_ITEMS[lightboxIdx].caption}
           >
-            <img
-              src={GALLERY_ITEMS[lightboxIdx].src}
-              alt={GALLERY_ITEMS[lightboxIdx].caption}
-              className="max-h-[78vh] w-auto object-contain rounded-sm"
-            />
-            <p className="text-sm text-ivory/85 text-center">
-              {GALLERY_ITEMS[lightboxIdx].caption}
-            </p>
-          </div>
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 w-10 h-10 flex items-center justify-center border border-ivory/30 bg-obsidian/85 text-ivory rounded-sm hover:bg-crimson hover:border-crimson transition-colors"
+              aria-label="Close gallery view"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIdx((lightboxIdx + 1) % COUNT);
-            }}
-            className="absolute right-3 sm:right-8 w-10 h-10 flex items-center justify-center border border-ivory/25 bg-obsidian/70 text-ivory rounded-sm hover:bg-gold hover:text-obsidian transition-colors"
-            aria-label="Next image"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT);
+              }}
+              className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors mr-5"
+              aria-label="Previous image"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              className="max-w-4xl w-full bg-obsidian border border-gold/40 rounded-sm overflow-hidden shadow-2xl flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-black/50 flex items-center justify-center p-2 sm:p-4">
+                <img
+                  src={GALLERY_ITEMS[lightboxIdx].src}
+                  alt={GALLERY_ITEMS[lightboxIdx].caption}
+                  className="max-h-[72vh] w-auto max-w-full object-contain rounded-sm"
+                />
+              </div>
+              <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-obsidian border-t border-gold/25 flex items-center justify-between gap-4">
+                <p className="text-xs sm:text-sm font-medium text-ivory">
+                  {GALLERY_ITEMS[lightboxIdx].caption}
+                </p>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx - 1 + COUNT) % COUNT)}
+                    className="sm:hidden w-8 h-8 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-semibold tabular-nums text-gold">
+                    {String(lightboxIdx + 1).padStart(2, '0')} / {String(COUNT).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx((lightboxIdx + 1) % COUNT)}
+                    className="sm:hidden w-8 h-8 flex items-center justify-center border border-ivory/25 text-ivory rounded-sm hover:border-gold hover:text-gold"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((lightboxIdx + 1) % COUNT);
+              }}
+              className="hidden sm:flex w-11 h-11 shrink-0 items-center justify-center border border-ivory/25 bg-obsidian/80 text-ivory rounded-sm hover:border-gold hover:text-gold transition-colors ml-5"
+              aria-label="Next image"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
