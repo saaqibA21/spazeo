@@ -80,7 +80,12 @@ export const Footer: React.FC = () => {
             <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-ivory/50">
               Head Office
             </h3>
-            <div className="flex items-start gap-2.5 text-sm text-ivory/75 leading-relaxed">
+            <a
+              href={SITE_INFO.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-2.5 text-sm text-ivory/75 hover:text-gold transition-colors leading-relaxed"
+            >
               <MapPin className="w-4 h-4 text-gold shrink-0 mt-1" />
               <div>
                 {SITE_INFO.addressLines.map((line) => (
@@ -88,7 +93,7 @@ export const Footer: React.FC = () => {
                 ))}
                 <p className="mt-2 text-xs text-ivory/50">{SITE_INFO.hours}</p>
               </div>
-            </div>
+            </a>
             <Link
               to="/contact"
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold hover:text-amber-300 transition-colors pt-1"

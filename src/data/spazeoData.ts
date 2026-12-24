@@ -54,6 +54,10 @@ export const SITE_INFO = {
     '100 Feet Road, Koyambedu',
     'Chennai, Tamil Nadu, India - 600107',
   ],
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Ten+Square+Building,+100+Feet+Road,+Koyambedu,+Chennai,+Tamil+Nadu+600107',
+  mapsEmbedUrl:
+    'https://maps.google.com/maps?q=Ten%20Square%20Building%2C%20100%20Feet%20Road%2C%20Koyambedu%2C%20Chennai%2C%20Tamil%20Nadu%20600107&t=&z=16&ie=UTF8&iwloc=&output=embed',
   hours: 'Monday – Saturday, 10:00 AM – 6:00 PM',
 };
 

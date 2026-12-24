@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { PRODUCTS, SITE_INFO } from '../data/spazeoData';
 import { Reveal } from '../components/Reveal';
 
@@ -106,6 +106,15 @@ export const ContactPage: React.FC = () => {
                       <p key={line}>{line}</p>
                     ))}
                   </div>
+                  <a
+                    href={SITE_INFO.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-crimson hover:text-crimsondeep transition-colors"
+                  >
+                    <span>Open in Google Maps</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </div>
 
@@ -244,6 +253,62 @@ export const ContactPage: React.FC = () => {
                 </button>
               </form>
             )}
+          </Reveal>
+        </div>
+
+        {/* Interactive Click-to-Open Google Map */}
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 mt-14 pt-12 border-t border-ink/10">
+          <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="font-display text-3xl font-semibold text-ink">
+                Head Office Location
+              </h2>
+              <p className="mt-1.5 text-sm text-slateink">
+                {SITE_INFO.addressLines.join(', ')}
+              </p>
+            </div>
+            <a
+              href={SITE_INFO.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-3 bg-crimson text-ivory text-xs font-semibold uppercase tracking-[0.14em] rounded-sm hover:bg-crimsondeep transition-colors shrink-0 self-start sm:self-auto"
+            >
+              <span>Open in Google Maps</span>
+              <ArrowUpRight className="w-4 h-4 text-gold" />
+            </a>
+          </Reveal>
+
+          <Reveal delay={100}>
+            <a
+              href={SITE_INFO.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open Spazeo Group Chennai Head Office in Google Maps"
+              className="group block relative w-full h-[320px] sm:h-[400px] bg-linen border border-ink/15 rounded-sm overflow-hidden hover:border-crimson transition-colors"
+            >
+              <iframe
+                title="Spazeo Group Chennai Head Office Map"
+                src={SITE_INFO.mapsEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-full border-0 pointer-events-none"
+              />
+              <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/10 transition-colors pointer-events-none" />
+              <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-obsidian/92 text-ivory border border-gold/40 rounded-sm px-4 py-3 flex items-center justify-between gap-4 shadow-lg pointer-events-none">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold">
+                    Ten Square Building, Koyambedu
+                  </p>
+                  <p className="text-xs text-ivory/80 mt-0.5 truncate">
+                    2nd Floor, Office No. 321, 100 Feet Road, Chennai - 600107
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-gold shrink-0">
+                  <span>View Map</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </a>
           </Reveal>
         </div>
       </section>
